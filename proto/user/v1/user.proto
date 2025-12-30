@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package user.v1;
+
+option go_package = "github.com/koyama0318/sorosoro/api/internal/infrastructure/protogen/user/v1;userv1";
+
+import "google/protobuf/timestamp.proto";
+
+service UserService {
+  rpc RegisterUser(RegisterUserRequest) returns (RegisterUserResponse);
+}
+
+message User {
+  string id = 1;
+  string cognito_sub = 2;
+  string name = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp updated_at = 5;
+}
+
+message RegisterUserRequest {
+  string cognito_sub = 1;
+  string name = 2;
+}
+
+message RegisterUserResponse {
+  User user = 1;
+}

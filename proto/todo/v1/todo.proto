@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package todo.v1;
+
+import "google/protobuf/timestamp.proto";
+import "buf/validate/validate.proto";
+
+service TodoService {
+  rpc GetTodoList(GetTodoListRequest) returns (GetTodoListResponse);
+  rpc CreateTodo(CreateTodoRequest) returns (CreateTodoResponse);
+}
+
+message Todo {
+  string id = 1;
+  string user_id = 2;
+  string title = 3;
+  string description = 4;
+  bool completed = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message GetTodoListRequest {
+  string user_id = 1;
+}
+
+message GetTodoListResponse {
+  repeated Todo todo_list = 1;
+}
+
+message CreateTodoRequest {
+  string title = 1 [(buf.validate.field).string = {min_len: 1, max_len: 100}];
+  string description = 2 [(buf.validate.field).string = {max_len: 1000}];
+}
+
+message CreateTodoResponse {
+  Todo todo = 1;
+}

@@ -1,0 +1,32 @@
+version: v2
+managed:
+  enabled: true
+  disable:
+    - module: buf.build/bufbuild/protovalidate
+  override:
+    - file_option: go_package_prefix
+      value: github.com/koyama0318/sorosoro/api/internal/infrastructure/protogen
+plugins:
+  # Go server-side code generation
+  - remote: buf.build/protocolbuffers/go
+    out: api/internal/infrastructure/protogen
+    opt:
+      - paths=source_relative
+  - remote: buf.build/grpc/go
+    out: api/internal/infrastructure/protogen
+    opt:
+      - paths=source_relative
+
+  # TypeScript message types (v1 for compatibility with connect-es v1)
+  - remote: buf.build/bufbuild/es:v1.10.0
+    out: web/src/lib/protogen
+    opt:
+      - target=ts
+      - import_extension=none
+
+  # TypeScript gRPC service definitions
+  - remote: buf.build/connectrpc/es:v1.6.1
+    out: web/src/lib/protogen
+    opt:
+      - target=ts
+      - import_extension=none
