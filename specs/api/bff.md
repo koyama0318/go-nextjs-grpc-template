@@ -15,28 +15,29 @@
 - 処理フロー: [../flow/](../flow/)
 - 用語定義: [../ubiquitous.md](../ubiquitous.md)
 
-## Auth
+## Health
 
 | エンドポイント | 概要 | エラー |
 | ----------- | ---------------- | -------- |
-| POST /api/auth/signup | email・password・nameを受け取りCognito SignUpを実行、確認コードをメール送信。認証不要 | 400: バリデーションエラー<br>409: メールアドレス重複<br>500: サーバーエラー |
-| POST /api/auth/signup/confirm | email・codeを受け取りCognito ConfirmSignUpでメールアドレス確認。認証不要 | 400: 確認コード不正<br>404: ユーザーが存在しない<br>500: サーバーエラー |
-| POST /api/auth/login | email・passwordを受け取りCognito InitiateAuthで認証、DynamoDBにセッション保存しCookie（session_id）を設定。認証不要 | 400: バリデーションエラー<br>401: 認証失敗<br>500: サーバーエラー |
-| POST /api/auth/logout | Cognito GlobalSignOutでトークン無効化、DynamoDBのセッション削除、Cookie削除。認証必須 | 401: 未認証<br>500: サーバーエラー |
-| GET /api/auth/session | DynamoDBからセッション取得し認証状態とユーザー情報を返却。認証必須 | 401: セッション無効 |
+| GET /api/health | gRPC Health/Check を呼び出し、サービス稼働状態を返却。 | 500: サーバーエラー |
 
-## User
+> 備考: 現在の実装ではヘルスチェックのみ提供しています。今後、認証・ユーザー・Todo 関連 API を順次追加予定です。
 
-| エンドポイント | 概要 | エラー |
-| ----------- | ---------------- | -------- |
-| GET /api/me | gRPC GetUserでユーザー情報を取得して返却。認証必須 | 401: 未認証<br>404: ユーザーが存在しない<br>500: サーバーエラー |
+## 将来追加予定（計画）
 
-## Todo
+- Auth
+  - POST /api/auth/signup
+  - POST /api/auth/signup/confirm
+  - POST /api/auth/login
+  - POST /api/auth/logout
+  - GET /api/auth/session
 
-| エンドポイント | 概要 | エラー |
-| ----------- | ---------------- | -------- |
-| POST /api/todos | title・descriptionを受け取りgRPC CreateTodoで作成して返却。認証必須 | 400: バリデーションエラー<br>401: 未認証<br>500: サーバーエラー |
-| GET /api/todos | クエリパラメータ（include_completed・limit・offset）でgRPC ListTodosを呼び出しTodo一覧と総数を返却。認証必須 | 401: 未認証<br>500: サーバーエラー |
-| PUT /api/todos/:id | todo_id・title・descriptionを受け取りgRPC UpdateTodoで更新して返却。認証必須 | 400: バリデーションエラー<br>401: 未認証<br>403: 他ユーザーのTodo<br>404: Todoが存在しない<br>500: サーバーエラー |
-| POST /api/todos/:id/complete | todo_idを受け取りgRPC CompleteTodoで完了状態にして返却。認証必須 | 401: 未認証<br>403: 他ユーザーのTodo<br>404: Todoが存在しない<br>500: サーバーエラー |
-| DELETE /api/todos/:id | todo_idを受け取りgRPC DeleteTodoで論理削除。認証必須 | 401: 未認証<br>403: 他ユーザーのTodo<br>404: Todoが存在しない<br>500: サーバーエラー |
+- User
+  - GET /api/me
+
+- Todo
+  - POST /api/todos
+  - GET /api/todos
+  - PUT /api/todos/:id
+  - POST /api/todos/:id/complete
+  - DELETE /api/todos/:id

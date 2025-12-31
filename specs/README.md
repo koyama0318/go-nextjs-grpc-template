@@ -49,7 +49,9 @@
 4. **処理フローの理解**（関心のあるものから）
    - [flow/01_signup.md](flow/01_signup.md) - ユーザー登録
    - [flow/02_login.md](flow/02_login.md) - ログイン
-   - [flow/06_todo_operations.md](flow/06_todo_operations.md) - Todo 操作
+   - [flow/03_logout.md](flow/03_logout.md) - ログアウト
+   - [flow/04_token_refresh.md](flow/04_token_refresh.md) - トークンリフレッシュ
+   - [flow/05_api_call.md](flow/05_api_call.md) - 認証付きAPI呼び出し
 
 5. **API 仕様の確認**
    - [api/grpc.md](api/grpc.md) - gRPC サービス仕様

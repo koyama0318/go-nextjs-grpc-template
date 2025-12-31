@@ -1,6 +1,6 @@
 .PHONY: build dev lint clean
 
-build: clean
+build:
 	go build -o ./bin/api ./cmd/server/main.go
 
 dev:
