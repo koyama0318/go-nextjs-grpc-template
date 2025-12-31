@@ -13,14 +13,16 @@ service UserService {
 message User {
   string id = 1;
   string cognito_sub = 2;
-  string name = 3;
-  google.protobuf.Timestamp created_at = 4;
-  google.protobuf.Timestamp updated_at = 5;
+  string email = 3;
+  string name = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
 }
 
 message RegisterUserRequest {
   string cognito_sub = 1;
-  string name = 2;
+  string email = 2;
+  string name = 3;
 }
 
 message RegisterUserResponse {

@@ -9,24 +9,24 @@ managed:
 plugins:
   # Go server-side code generation
   - remote: buf.build/protocolbuffers/go
-    out: api/internal/infrastructure/protogen
+    out: ../api/internal/infrastructure/protogen
     opt:
       - paths=source_relative
   - remote: buf.build/grpc/go
-    out: api/internal/infrastructure/protogen
+    out: ../api/internal/infrastructure/protogen
     opt:
       - paths=source_relative
 
   # TypeScript message types (v1 for compatibility with connect-es v1)
   - remote: buf.build/bufbuild/es:v1.10.0
-    out: web/src/lib/protogen
+    out: ../web/src/lib/protogen
     opt:
       - target=ts
       - import_extension=none
 
   # TypeScript gRPC service definitions
   - remote: buf.build/connectrpc/es:v1.6.1
-    out: web/src/lib/protogen
+    out: ../web/src/lib/protogen
     opt:
       - target=ts
       - import_extension=none

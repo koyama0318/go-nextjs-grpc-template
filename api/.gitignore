@@ -33,4 +33,5 @@ go.work.sum
 
 bin/
 internal/infrastructure/protogen/
+internal/infrastructure/sqlc/
 tmp/
