@@ -15,22 +15,19 @@
 - 処理フロー: [../flow/](../flow/)
 - 用語定義: [../ubiquitous.md](../ubiquitous.md)
 
-## Health
-
-| エンドポイント | 概要 | エラー |
-| ----------- | ---------------- | -------- |
-| grpc.health.v1.Health/Check | ヘルスチェック用のエンドポイント。サービス稼働状態を返却する。 | - |
-| grpc.health.v1.Health/Watch | ヘルスチェックのストリーミング。サービス稼働状態をストリームで返却する。 | - |
-
 ## User
 
 | エンドポイント | 概要 | エラー |
 | ----------- | ---------------- | -------- |
-| user.v1.UserService/RegisterUser | cognito_sub・name を受け取り、ユーザーを登録（存在しなければ作成）して返却。 | 400: バリデーションエラー<br>500: サーバーエラー |
+| user.v1.UserService/Register | CognitoSubでユーザー検索、存在しなければemail・nameで新規作成する。 | 400: バリデーションエラー<br>500: サーバーエラー |
+| user.v1.UserService/GetUser | CognitoSubでユーザー情報を取得して返却。 | 401: 未認証<br>404: ユーザーが存在しない |
 
 ## Todo
 
 | エンドポイント | 概要 | エラー |
 | ----------- | ---------------- | -------- |
-| todo.v1.TodoService/GetTodoList | user_id を指定して Todo 一覧を取得して返却。 | - |
-| todo.v1.TodoService/CreateTodo | title・description を受け取り Todo を作成して返却。 | 400: バリデーションエラー |
+| todo.v1.TodoService/CreateTodo | title・descriptionを受け取りTodoを作成、認証ユーザーに紐付けて返却。 | 400: バリデーションエラー<br>401: 未認証 |
+| todo.v1.TodoService/ListTodos | include_completed・limit・offsetを指定してTodo一覧と総数を取得。自分のTodoのみ | 401: 未認証 |
+| todo.v1.TodoService/UpdateTodo | todo_id・title・descriptionを受け取りTodoを更新して返却。自分のTodoのみ | 401: 未認証<br>403: 他ユーザーのTodo<br>404: Todoが存在しない |
+| todo.v1.TodoService/CompleteTodo | todo_idを指定してTodoを完了状態にしcompleted_atを設定して返却。自分のTodoのみ | 401: 未認証<br>403: 他ユーザーのTodo<br>404: Todoが存在しない |
+| todo.v1.TodoService/DeleteTodo | todo_idを指定してTodoを論理削除（deleted_at設定）。自分のTodoのみ | 401: 未認証<br>403: 他ユーザーのTodo<br>404: Todoが存在しない |
