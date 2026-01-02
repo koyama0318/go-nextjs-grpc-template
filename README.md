@@ -71,7 +71,40 @@ make migrate
 - **API**: gRPC on port 50051
 - **PostgreSQL**: localhost:5432
 
-### 4. Development Commands
+### 4. Environment Variables
+
+#### BFF (Next.js)
+
+Copy the example file and configure:
+```bash
+cp web/.env.example web/.env.local
+```
+
+See `web/.env.example` for all available options. Key variables:
+- `USE_COGNITO_MOCK=true` - Use mock authentication (development)
+- `NEXTAUTH_SECRET` - NextAuth session encryption key
+- `SERVICE_TOKEN_SECRET` - Service Token signing key (must match API)
+
+#### API (Go)
+
+Create `.env` file in the `api` directory:
+```bash
+# Service Token (must match BFF's SERVICE_TOKEN_SECRET)
+SERVICE_TOKEN_SECRET=service-token-secret-key-for-development
+
+# Database
+DB_HOST=db
+DB_PORT=5432
+DB_USER=postgres
+DB_PASSWORD=postgres
+DB_NAME=sorosoro
+DB_SSLMODE=disable
+
+# gRPC
+GRPC_PORT=50051
+```
+
+### 5. Development Commands
 
 ```bash
 # Generate Protocol Buffers
@@ -119,3 +152,88 @@ flowchart LR
     cognito
   end
 ```
+
+## Authentication Architecture
+
+This project uses **NextAuth** for authentication with a **Service Token** pattern for BFF-to-API communication.
+
+### Design Pattern
+
+```
+[Browser]
+  ↓ Cookie (NextAuth Session)
+[Next.js App Router]
+  └─ NextAuth (Cognito OAuth / Mock Credentials)
+       ↓
+    Authenticated Session
+       ↓
+[Next.js API Route]
+  ↓ Service Token (Internal JWT)
+[Go gRPC Server]
+```
+
+### Key Components
+
+1. **NextAuth** (BFF Layer)
+   - Handles authentication via Cognito OAuth (production) or Mock Credentials (development)
+   - Manages session cookies (HttpOnly, Secure, SameSite=Lax)
+   - Completely encapsulates IdP dependencies
+
+2. **Service Token** (BFF ↔ API)
+   - Internal JWT for BFF-to-API communication
+   - Issuer: `sorosoro-bff`
+   - Audience: `sorosoro-api`
+   - Algorithm: HS256
+   - Expiry: 1 hour
+   - **Important**: API layer is completely independent of Cognito
+
+3. **Authentication Flow**
+   ```
+   1. User logs in via NextAuth
+   2. NextAuth creates session (Cookie)
+   3. BFF API route validates session
+   4. BFF generates Service Token
+   5. gRPC call with Service Token
+   6. Go API validates Service Token (Issuer/Audience)
+   ```
+
+### Development vs Production
+
+#### Development (Mock Mode)
+```bash
+# BFF (.env.local)
+USE_COGNITO_MOCK=true
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=your-nextauth-secret-key-for-development
+SERVICE_TOKEN_SECRET=service-token-secret-key-for-development
+```
+
+Uses **NextAuth Credentials Provider** with in-memory mock store:
+- No AWS infrastructure required
+- Signup/Login handled by mock implementation
+- Perfect for local development
+
+#### Production (Cognito OAuth)
+```bash
+# BFF (.env.production)
+USE_COGNITO_MOCK=false
+COGNITO_CLIENT_ID=xxxxxxxxxxxxxxxxxxxxxxxxxx
+COGNITO_CLIENT_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxx
+COGNITO_ISSUER=https://cognito-idp.ap-northeast-1.amazonaws.com/ap-northeast-1_xxxxxxxxx
+NEXTAUTH_URL=https://your-production-domain.com
+NEXTAUTH_SECRET=your-production-secret
+SERVICE_TOKEN_SECRET=your-production-service-token-secret
+```
+
+Switches to **NextAuth Cognito Provider**:
+- OAuth 2.0 / OIDC flow
+- Managed by AWS Cognito
+- Service Token generation logic remains unchanged
+
+### Benefits
+
+- **Separation of Concerns**: NextAuth handles authentication, Cognito is a replaceable provider
+- **IdP Independence**: API layer never knows about Cognito
+- **Easy Migration**: Switch IdP by changing NextAuth provider only
+- **Security**: Issuer/Audience validation, short-lived tokens, HttpOnly cookies
+- **Testability**: Mock provider for development

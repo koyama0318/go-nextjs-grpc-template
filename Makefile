@@ -1,9 +1,17 @@
-.PHONY: build rebuild api web down clean clean-all lint proto migrate
+.PHONY: build build-api build-web rebuild api web down clean clean-all lint proto migrate
 
 build:
 	@echo "🚀 Building Docker images..."
 	@docker compose build
 	@echo "✨ Build completed"
+
+build-api:
+	@docker compose build api
+	@echo "✨ API service build completed"
+
+build-web:
+	@docker compose build web
+	@echo "✨ Web service build completed"
 
 rebuild: clean-all build
 
