@@ -17,13 +17,91 @@
 
 ## Auth
 
+### 認証アーキテクチャ
+
+このプロジェクトは **NextAuth** を使用した認証システムを採用しています。
+
+- **開発環境**: NextAuth Credentials Provider + Mock実装（`USE_COGNITO_MOCK=true`）
+- **本番環境**: NextAuth Cognito Provider + AWS Cognito
+- **セッション管理**: NextAuthによる自動管理（Cookie: `authjs.session-token`）
+- **BFF→API通信**: Service Token（内部JWT、Issuer: `sorosoro-bff`, Audience: `sorosoro-api`）
+
+### エンドポイント
+
 | エンドポイント | 概要 | エラー |
 | ----------- | ---------------- | -------- |
-| POST /api/auth/signup | email・password・nameを受け取りCognito SignUpを実行、確認コードをメール送信。認証不要 | 400: バリデーションエラー<br>409: メールアドレス重複<br>500: サーバーエラー |
-| POST /api/auth/signup/confirm | email・codeを受け取りCognito ConfirmSignUpでメールアドレス確認。認証不要 | 400: 確認コード不正<br>404: ユーザーが存在しない<br>500: サーバーエラー |
-| POST /api/auth/login | email・passwordを受け取りCognito InitiateAuthで認証、DynamoDBにセッション保存しCookie（session_id）を設定。認証不要 | 400: バリデーションエラー<br>401: 認証失敗<br>500: サーバーエラー |
-| POST /api/auth/logout | Cognito GlobalSignOutでトークン無効化、DynamoDBのセッション削除、Cookie削除。認証必須 | 401: 未認証<br>500: サーバーエラー |
-| GET /api/auth/session | DynamoDBからセッション取得し認証状態とユーザー情報を返却。認証必須 | 401: セッション無効 |
+| POST /api/auth/signup | **開発環境のみ**。email・password・nameを受け取りMock Cognitoにユーザー作成、確認コード（固定: "123456"）を返却。認証不要 | 400: バリデーションエラー<br>409: メールアドレス重複<br>500: サーバーエラー |
+| POST /api/auth/signup/confirm | **開発環境のみ**。email・code（"123456"）を受け取りユーザー確認、gRPC `RegisterUser`でアプリDBに登録。認証不要 | 400: 確認コード不正<br>404: ユーザーが存在しない<br>500: サーバーエラー |
+| POST /api/auth/callback/credentials | NextAuth Credentials Providerのコールバック。email・passwordを受け取り認証、NextAuthセッションCookieを設定。認証不要 | 400: バリデーションエラー<br>401: 認証失敗<br>500: サーバーエラー |
+| POST /api/auth/signout | NextAuthのサインアウト。セッションCookieを削除。認証必須 | 500: サーバーエラー |
+| GET /api/auth/session | NextAuthセッション情報を返却。認証必須 | 401: セッション無効 |
+
+### 認証フロー
+
+#### 開発環境（Mock）
+
+1. **サインアップ**
+   ```
+   POST /api/auth/signup
+   → Mock Cognitoにユーザー作成
+   → 確認コード: "123456"
+   ```
+
+2. **確認**
+   ```
+   POST /api/auth/signup/confirm
+   → ユーザー確認
+   → gRPC RegisterUser（アプリDB登録）
+   ```
+
+3. **ログイン**
+   ```
+   POST /api/auth/callback/credentials
+   → NextAuth Credentials Provider
+   → Mock Cognito認証
+   → セッションCookie設定
+   ```
+
+#### 本番環境（Cognito OAuth）
+
+1. **OAuth認証フロー**
+   ```
+   GET /api/auth/signin
+   → Cognito Hosted UIへリダイレクト
+   → ユーザーがログイン
+   → コールバック: /api/auth/callback/cognito
+   → NextAuthセッション作成
+   ```
+
+2. **初回ログイン時のプロビジョニング**
+   - Cognito Post Confirmationトリガー（Lambda）でアプリDBに登録
+   - または NextAuthコールバック内でgRPC `RegisterUser`呼び出し（冪等）
+
+### BFF→API通信
+
+すべての認証必須APIで、BFFは以下のフローを実行します:
+
+```typescript
+// 1. NextAuthセッション検証
+const session = await auth()
+
+// 2. Service Token生成（内部JWT）
+const serviceToken = await generateServiceToken({
+  sub: session.user.cognitoSub,
+  email: session.user.email,
+  name: session.user.name,
+})
+
+// 3. gRPC呼び出し（Service Token付与）
+const client = createGrpcClient(TodoService, serviceToken)
+```
+
+**Service Token**:
+- Issuer: `sorosoro-bff`
+- Audience: `sorosoro-api`
+- Algorithm: HS256
+- 有効期限: 1時間
+- **重要**: Go API層はCognitoを一切意識しない
 
 ## User
 
