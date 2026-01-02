@@ -8,6 +8,7 @@ import "google/protobuf/timestamp.proto";
 
 service UserService {
   rpc RegisterUser(RegisterUserRequest) returns (RegisterUserResponse);
+  rpc GetUserByCognitoSub(GetUserByCognitoSubRequest) returns (GetUserByCognitoSubResponse);
 }
 
 message User {
@@ -26,5 +27,13 @@ message RegisterUserRequest {
 }
 
 message RegisterUserResponse {
+  User user = 1;
+}
+
+message GetUserByCognitoSubRequest {
+  string cognito_sub = 1;
+}
+
+message GetUserByCognitoSubResponse {
   User user = 1;
 }
