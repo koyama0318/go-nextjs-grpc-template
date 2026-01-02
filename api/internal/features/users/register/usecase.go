@@ -1,18 +1,22 @@
-package register
+package registerusers
 
 import (
 	"context"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/koyama0318/sorosoro/api/internal/domain/users"
 )
 
 type UseCase struct {
-	userRepo users.Repository
+	userRepo  users.Repository
+	userQuery users.QueryService
 }
 
-func NewUseCase(userRepo users.Repository) *UseCase {
+func NewUseCase(userRepo users.Repository, userQuery users.QueryService) *UseCase {
 	return &UseCase{
-		userRepo: userRepo,
+		userRepo:  userRepo,
+		userQuery: userQuery,
 	}
 }
 
@@ -44,8 +48,8 @@ func (uc *UseCase) Execute(ctx context.Context, input Input) (*Output, error) {
 		return nil, err
 	}
 
-	// Check if user already exists
-	existingUser, err := uc.userRepo.FindByCognitoSub(ctx, cognitoSub)
+	// Check if user already exists (using QueryService)
+	existingUser, err := uc.userQuery.FindByCognitoSub(ctx, cognitoSub)
 	if err != nil {
 		return nil, err
 	}
@@ -55,9 +59,19 @@ func (uc *UseCase) Execute(ctx context.Context, input Input) (*Output, error) {
 		return &Output{User: existingUser}, nil
 	}
 
-	// Create new user
-	newUser, err := uc.userRepo.Create(ctx, cognitoSub, email, name)
-	if err != nil {
+	// Create new user aggregate
+	now := time.Now()
+	newUser := users.NewUser(
+		uuid.New(), // Generate new ID
+		cognitoSub,
+		email,
+		name,
+		now,
+		now,
+	)
+
+	// Persist the aggregate
+	if err := uc.userRepo.Save(ctx, newUser); err != nil {
 		return nil, err
 	}
 

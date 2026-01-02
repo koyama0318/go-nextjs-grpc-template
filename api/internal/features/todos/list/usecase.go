@@ -1,23 +1,24 @@
-package list
+package listtodos
 
 import (
 	"context"
 
+	"github.com/google/uuid"
 	"github.com/koyama0318/sorosoro/api/internal/domain/todos"
 )
 
 type UseCase struct {
-	todoRepo todos.Repository
+	todoQuery todos.QueryService
 }
 
-func NewUseCase(todoRepo todos.Repository) *UseCase {
+func NewUseCase(todoQuery todos.QueryService) *UseCase {
 	return &UseCase{
-		todoRepo: todoRepo,
+		todoQuery: todoQuery,
 	}
 }
 
 type Input struct {
-	UserID int64
+	UserID uuid.UUID
 }
 
 type Output struct {
@@ -26,7 +27,7 @@ type Output struct {
 
 // Execute retrieves all todos for a user
 func (uc *UseCase) Execute(ctx context.Context, input Input) (*Output, error) {
-	todoList, err := uc.todoRepo.ListByUserID(ctx, input.UserID)
+	todoList, err := uc.todoQuery.ListByUserID(ctx, input.UserID)
 	if err != nil {
 		return nil, err
 	}

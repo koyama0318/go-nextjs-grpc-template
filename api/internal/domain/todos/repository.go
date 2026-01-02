@@ -1,24 +1,27 @@
 package todos
 
-import "context"
+import (
+	"context"
 
-// Repository defines the interface for todo data access
+	"github.com/google/uuid"
+)
+
+// Repository defines the interface for todo aggregate persistence
+// Following DDD repository pattern: only Save and Delete
 type Repository interface {
-	// FindByID retrieves a todo by ID
-	FindByID(ctx context.Context, id int64) (*Todo, error)
+	// Save persists a todo aggregate (create or update)
+	Save(ctx context.Context, todo *Todo) error
 
+	// FindByID retrieves a todo aggregate by ID (for aggregate reconstruction)
+	FindByID(ctx context.Context, id uuid.UUID) (*Todo, error)
+
+	// Delete removes a todo aggregate
+	Delete(ctx context.Context, id uuid.UUID) error
+}
+
+// QueryService defines the interface for todo queries
+// Separated from Repository following CQRS pattern
+type QueryService interface {
 	// ListByUserID retrieves all todos for a user
-	ListByUserID(ctx context.Context, userID int64) ([]*Todo, error)
-
-	// Create creates a new todo
-	Create(ctx context.Context, userID int64, title Title, description Description) (*Todo, error)
-
-	// Update updates a todo's title and description
-	Update(ctx context.Context, id int64, title Title, description Description) (*Todo, error)
-
-	// Complete marks a todo as completed
-	Complete(ctx context.Context, id int64) (*Todo, error)
-
-	// Delete soft deletes a todo
-	Delete(ctx context.Context, id int64) error
+	ListByUserID(ctx context.Context, userID uuid.UUID) ([]*Todo, error)
 }

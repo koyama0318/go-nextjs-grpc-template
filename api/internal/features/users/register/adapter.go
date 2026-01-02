@@ -1,8 +1,7 @@
-package register
+package registerusers
 
 import (
 	"context"
-	"strconv"
 
 	userv1 "github.com/koyama0318/sorosoro/api/internal/infrastructure/protogen/user/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -10,7 +9,6 @@ import (
 
 type Adapter struct {
 	useCase *UseCase
-	userv1.UnimplementedUserServiceServer
 }
 
 func NewAdapter(useCase *UseCase) *Adapter {
@@ -33,7 +31,7 @@ func (a *Adapter) RegisterUser(ctx context.Context, req *userv1.RegisterUserRequ
 
 	return &userv1.RegisterUserResponse{
 		User: &userv1.User{
-			Id:         strconv.FormatInt(output.User.ID, 10),
+			Id:         output.User.ID.String(),
 			CognitoSub: output.User.CognitoSub.String(),
 			Email:      output.User.Email.String(),
 			Name:       output.User.Name.String(),

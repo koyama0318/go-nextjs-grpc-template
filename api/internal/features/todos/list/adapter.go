@@ -1,17 +1,17 @@
-package list
+package listtodos
 
 import (
 	"context"
-	"strconv"
 
+	"github.com/google/uuid"
 	"github.com/koyama0318/sorosoro/api/internal/domain/todos"
+	"github.com/koyama0318/sorosoro/api/internal/infrastructure/middleware"
 	todov1 "github.com/koyama0318/sorosoro/api/internal/infrastructure/protogen/todo/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type Adapter struct {
 	useCase *UseCase
-	todov1.UnimplementedTodoServiceServer
 }
 
 func NewAdapter(useCase *UseCase) *Adapter {
@@ -21,8 +21,13 @@ func NewAdapter(useCase *UseCase) *Adapter {
 }
 
 func (a *Adapter) GetTodoList(ctx context.Context, req *todov1.GetTodoListRequest) (*todov1.GetTodoListResponse, error) {
-	// Parse user_id from request
-	userID, err := strconv.ParseInt(req.UserId, 10, 64)
+	// Extract user_id from context (set by JWT authentication middleware)
+	userSub, err := middleware.GetCognitoSubFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	userID, err := uuid.Parse(userSub)
 	if err != nil {
 		return nil, err
 	}
@@ -48,8 +53,8 @@ func (a *Adapter) GetTodoList(ctx context.Context, req *todov1.GetTodoListReques
 
 func (a *Adapter) toProto(todo *todos.Todo) *todov1.Todo {
 	return &todov1.Todo{
-		Id:          strconv.FormatInt(todo.ID, 10),
-		UserId:      strconv.FormatInt(todo.UserID, 10),
+		Id:          todo.ID.String(),
+		UserId:      todo.UserID.String(),
 		Title:       todo.Title.String(),
 		Description: todo.Description.String(),
 		Completed:   todo.Completed,

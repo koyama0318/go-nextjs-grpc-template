@@ -1,6 +1,6 @@
 CREATE TABLE todos (
-    id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT NOT NULL,
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL,
     title VARCHAR(200) NOT NULL,
     description TEXT,
     completed BOOLEAN NOT NULL DEFAULT false,

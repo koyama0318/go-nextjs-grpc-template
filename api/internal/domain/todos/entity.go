@@ -1,11 +1,15 @@
 package todos
 
-import "time"
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
 
 // Todo represents a todo item entity in the domain layer
 type Todo struct {
-	ID          int64
-	UserID      int64
+	ID          uuid.UUID
+	UserID      uuid.UUID
 	Title       Title
 	Description Description
 	Completed   bool
@@ -15,7 +19,7 @@ type Todo struct {
 }
 
 // NewTodo creates a new Todo instance
-func NewTodo(id, userID int64, title Title, description Description, completed bool, completedAt *time.Time, createdAt, updatedAt time.Time) *Todo {
+func NewTodo(id, userID uuid.UUID, title Title, description Description, completed bool, completedAt *time.Time, createdAt, updatedAt time.Time) *Todo {
 	return &Todo{
 		ID:          id,
 		UserID:      userID,

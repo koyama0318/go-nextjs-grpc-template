@@ -1,10 +1,14 @@
 package users
 
-import "time"
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
 
 // User represents a user entity in the domain layer
 type User struct {
-	ID         int64
+	ID         uuid.UUID
 	CognitoSub CognitoSub
 	Email      Email
 	Name       Name
@@ -13,7 +17,7 @@ type User struct {
 }
 
 // NewUser creates a new User instance
-func NewUser(id int64, cognitoSub CognitoSub, email Email, name Name, createdAt, updatedAt time.Time) *User {
+func NewUser(id uuid.UUID, cognitoSub CognitoSub, email Email, name Name, createdAt, updatedAt time.Time) *User {
 	return &User{
 		ID:         id,
 		CognitoSub: cognitoSub,

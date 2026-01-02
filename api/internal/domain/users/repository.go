@@ -1,18 +1,27 @@
 package users
 
-import "context"
+import (
+	"context"
 
-// Repository defines the interface for user data access
+	"github.com/google/uuid"
+)
+
+// Repository defines the interface for user aggregate persistence
+// Following DDD repository pattern: only Save and Delete
 type Repository interface {
+	// Save persists a user aggregate (create or update)
+	Save(ctx context.Context, user *User) error
+
+	// FindByID retrieves a user aggregate by ID (for aggregate reconstruction)
+	FindByID(ctx context.Context, id uuid.UUID) (*User, error)
+
+	// Delete removes a user aggregate
+	Delete(ctx context.Context, id uuid.UUID) error
+}
+
+// QueryService defines the interface for user queries
+// Separated from Repository following CQRS pattern
+type QueryService interface {
 	// FindByCognitoSub retrieves a user by Cognito Sub
 	FindByCognitoSub(ctx context.Context, cognitoSub CognitoSub) (*User, error)
-
-	// FindByID retrieves a user by ID
-	FindByID(ctx context.Context, id int64) (*User, error)
-
-	// Create creates a new user
-	Create(ctx context.Context, cognitoSub CognitoSub, email Email, name Name) (*User, error)
-
-	// Update updates a user's name
-	Update(ctx context.Context, id int64, name Name) (*User, error)
 }

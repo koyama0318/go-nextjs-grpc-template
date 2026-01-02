@@ -1,8 +1,10 @@
-package create
+package createtodos
 
 import (
 	"context"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/koyama0318/sorosoro/api/internal/domain/todos"
 )
 
@@ -17,7 +19,7 @@ func NewUseCase(todoRepo todos.Repository) *UseCase {
 }
 
 type Input struct {
-	UserID      int64
+	UserID      uuid.UUID
 	Title       string
 	Description string
 }
@@ -39,9 +41,21 @@ func (uc *UseCase) Execute(ctx context.Context, input Input) (*Output, error) {
 		return nil, err
 	}
 
-	// Create new todo
-	newTodo, err := uc.todoRepo.Create(ctx, input.UserID, title, description)
-	if err != nil {
+	// Create new todo aggregate
+	now := time.Now()
+	newTodo := todos.NewTodo(
+		uuid.New(), // Generate new ID
+		input.UserID,
+		title,
+		description,
+		false, // not completed
+		nil,   // no completed_at
+		now,
+		now,
+	)
+
+	// Persist the aggregate
+	if err := uc.todoRepo.Save(ctx, newTodo); err != nil {
 		return nil, err
 	}
 
